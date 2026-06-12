@@ -275,20 +275,24 @@ foreach (explode("\n", $data) as $key => $line) {
 
 function make_browser_call($url) {
   echo "Fetching URL via browser: $url\n";
-  $browserFactory = new BrowserFactory();
+  $chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+  $browserFactory = file_exists($chrome) ? new BrowserFactory($chrome) : new BrowserFactory();
 
-  // starts headless Chrome
   $browser = $browserFactory->createBrowser([
     'startupTimeout' => 60,
+    'noSandbox' => TRUE,
+    'userAgent' => 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+    'customFlags' => [
+      '--disable-blink-features=AutomationControlled',
+    ],
   ]);
 
   try {
-    // creates a new page and navigate to an URL
     $page = $browser->createPage();
-    $page->navigate($url)->waitForNavigation(Page::DOM_CONTENT_LOADED, 60000);
+    $page->navigate($url)->waitForNavigation(Page::LOAD, 60000);
+    sleep(8);
     $html = $page->getHtml();
   } finally {
-    // bye
     $browser->close();
   }
   return $html;
